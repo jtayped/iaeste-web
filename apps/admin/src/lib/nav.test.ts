@@ -29,10 +29,10 @@ describe("sidebar visibility", () => {
     ]);
   });
 
-  // The whole point of the member tier: the dashboard's aggregate counts and
-  // nothing that reaches a person's name, email or phone number — nor the CRM.
-  it("shows a member the dashboard and nothing else", () => {
-    assert.deepEqual(labels("member"), ["dashboard"]);
+  // The whole point of the member tier: aggregate counts and their own
+  // contacts, and nothing that reaches another person's name, email or phone.
+  it("shows a member the dashboard and their own analytics", () => {
+    assert.deepEqual(labels("member"), ["dashboard", "analítiques"]);
   });
 
   it("shows an unrecognised role nothing at all", () => {

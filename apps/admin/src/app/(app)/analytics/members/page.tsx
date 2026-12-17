@@ -1,0 +1,16 @@
+import {
+  AnalyticsPage,
+  analyticsMetadata,
+} from "@/components/analytics/analytics-page";
+import { MembersTable } from "@/components/analytics/members-table";
+
+export const dynamic = "force-dynamic";
+export const metadata = analyticsMetadata("members");
+
+export default function AnalyticsMembersPage() {
+  return (
+    <AnalyticsPage page="members">
+      {(report) => <MembersTable report={report} />}
+    </AnalyticsPage>
+  );
+}

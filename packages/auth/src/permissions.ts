@@ -12,7 +12,7 @@ import { isAuthRole, type AuthRole } from "./index";
 export const capabilities = [
   "admin.access", // may load the admin app at all
   "dashboard.read", // may read the organisation overview and its counts
-  "analytics.read", // may read the odoo crm snapshot
+  "analytics.read", // may read everyone's company contacts from odoo
   "notifications.manage", // may subscribe this device to admin work alerts
   "registrations.review", // accept / reject / restore
   "campaigns.write", // create and edit drafts
@@ -42,7 +42,8 @@ export type Capability = (typeof capabilities)[number];
  *
  * `analytics.read` is deliberately *not* `dashboard.read`. The counts are
  * about us; the CRM snapshot is about companies we are negotiating with, and
- * a newcomer who joined this morning has no business in it.
+ * a newcomer who joined this morning has no business in it. Their own contacts
+ * are the exception: `/v1/admin/profile/outreach` serves the caller's alone.
  *
  * The distinct `members.role.write` / `invitations.grant_admin` /
  * `members.delete` entries already exist so a later refinement (e.g. a "board"

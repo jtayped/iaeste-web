@@ -27,7 +27,7 @@
  * is done by hand.
  */
 
-const MONTHS_CA = [
+export const MONTHS_CA = [
   "gen",
   "febr",
   "març",

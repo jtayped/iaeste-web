@@ -737,7 +737,7 @@
           "year"
         ]
       },
-      "CrmAnalytics": {
+      "OutreachReport": {
         "type": "object",
         "properties": {
           "fetchedAt": {
@@ -746,229 +746,238 @@
           "stale": {
             "type": "boolean"
           },
-          "truncated": {
-            "type": "boolean"
+          "target": {
+            "type": "integer"
           },
-          "activity": {
+          "campaign": {
             "type": "object",
             "properties": {
-              "lastActivityAt": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+              "id": {
+                "type": "string"
               },
-              "daysSinceLastActivity": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "touchedLast7Days": {
-                "type": "integer"
-              },
-              "touchedLast30Days": {
-                "type": "integer"
+              "label": {
+                "type": "string"
               }
             },
             "required": [
-              "lastActivityAt",
-              "daysSinceLastActivity",
-              "touchedLast7Days",
-              "touchedLast30Days"
+              "id",
+              "label"
             ]
           },
-          "totals": {
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "contacts": {
+                  "type": "integer"
+                },
+                "target": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "key",
+                "contacts",
+                "target"
+              ]
+            }
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stageId": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "stageId",
+                "name",
+                "count"
+              ]
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutreachMember"
+            }
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutreachReportContact"
+            }
+          },
+          "waiting": {
             "type": "object",
             "properties": {
-              "allLeads": {
-                "type": "integer"
+              "companies": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OutreachWaitingCompany"
+                }
               },
-              "activeLeads": {
-                "type": "integer"
-              },
-              "archivedLeads": {
-                "type": "integer"
-              },
-              "wonLeads": {
-                "type": "integer"
-              },
-              "droppedLeads": {
-                "type": "integer"
-              },
-              "openLeads": {
-                "type": "integer"
-              },
-              "unassignedLeads": {
-                "type": "integer"
-              },
-              "staleLeads": {
+              "unreachable": {
                 "type": "integer"
               }
             },
             "required": [
-              "allLeads",
-              "activeLeads",
-              "archivedLeads",
-              "wonLeads",
-              "droppedLeads",
-              "openLeads",
-              "unassignedLeads",
-              "staleLeads"
-            ]
-          },
-          "stages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CrmStageBucket"
-            }
-          },
-          "funnel": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CrmFunnelStep"
-            }
-          },
-          "unclassifiedStages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CrmStageBucket"
-            }
-          },
-          "staleBuckets": {
-            "type": "object",
-            "properties": {
-              "upTo6": {
-                "type": "integer"
-              },
-              "from7To29": {
-                "type": "integer"
-              },
-              "from30To89": {
-                "type": "integer"
-              },
-              "from90": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "upTo6",
-              "from7To29",
-              "from30To89",
-              "from90"
-            ]
-          },
-          "owners": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CrmOwnerRow"
-            }
-          },
-          "coldLeads": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CrmColdLead"
-            }
-          },
-          "won": {
-            "type": "object",
-            "properties": {
-              "count": {
-                "type": "integer"
-              },
-              "medianDaysToClose": {
-                "type": [
-                  "number",
-                  "null"
-                ]
-              },
-              "sampleSize": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "count",
-              "medianDaysToClose",
-              "sampleSize"
+              "companies",
+              "unreachable"
             ]
           }
         },
         "required": [
           "fetchedAt",
           "stale",
-          "truncated",
-          "activity",
-          "totals",
-          "stages",
-          "funnel",
-          "unclassifiedStages",
-          "staleBuckets",
-          "owners",
-          "coldLeads",
-          "won"
+          "target",
+          "campaign",
+          "months",
+          "outcomes",
+          "members",
+          "contacts",
+          "waiting"
         ]
       },
-      "CrmStageBucket": {
+      "OutreachMember": {
         "type": "object",
         "properties": {
-          "stageId": {
-            "type": "integer"
+          "userId": {
+            "type": "string"
           },
           "name": {
             "type": "string"
           },
-          "active": {
-            "type": "integer"
+          "surnames": {
+            "type": "string"
           },
-          "archived": {
-            "type": "integer"
+          "account": {
+            "$ref": "#/components/schemas/OutreachAccount"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutreachMonth"
+            }
           },
           "total": {
             "type": "integer"
+          },
+          "withLog": {
+            "type": "integer"
           }
         },
         "required": [
-          "stageId",
+          "userId",
           "name",
-          "active",
-          "archived",
-          "total"
+          "surnames",
+          "account",
+          "months",
+          "total",
+          "withLog"
         ]
       },
-      "CrmFunnelStep": {
+      "OutreachAccount": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "portal",
+          "none"
+        ],
+        "description": "`ok`: can use the CRM. `portal`: has an Odoo account that cannot open the CRM. `none`: no Odoo account under any of their addresses."
+      },
+      "OutreachMonth": {
         "type": "object",
         "properties": {
-          "stageId": {
+          "key": {
+            "type": "string"
+          },
+          "contacts": {
+            "type": "integer"
+          },
+          "due": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "contacts",
+          "due"
+        ]
+      },
+      "OutreachReportContact": {
+        "type": "object",
+        "properties": {
+          "leadId": {
+            "type": "integer"
+          },
+          "company": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "stageName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasLog": {
+            "type": "boolean"
+          },
+          "member": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "userId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "userId",
+              "name"
+            ]
+          },
+          "shared": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "leadId",
+          "company",
+          "at",
+          "stageName",
+          "hasLog",
+          "member",
+          "shared"
+        ]
+      },
+      "OutreachWaitingCompany": {
+        "type": "object",
+        "properties": {
+          "leadId": {
             "type": "integer"
           },
           "name": {
             "type": "string"
-          },
-          "reached": {
-            "type": "integer"
-          },
-          "stepRate": {
-            "type": [
-              "number",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "stageId",
-          "name",
-          "reached",
-          "stepRate"
-        ]
-      },
-      "CrmOwnerRow": {
-        "type": "object",
-        "properties": {
-          "ownerId": {
-            "type": [
-              "integer",
-              "null"
-            ]
           },
           "ownerName": {
             "type": [
@@ -976,76 +985,94 @@
               "null"
             ]
           },
-          "openLeads": {
+          "hasPhone": {
+            "type": "boolean"
+          },
+          "hasEmail": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "leadId",
+          "name",
+          "ownerName",
+          "hasPhone",
+          "hasEmail"
+        ]
+      },
+      "MemberOutreach": {
+        "type": "object",
+        "properties": {
+          "fetchedAt": {
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "target": {
             "type": "integer"
           },
-          "staleLeads": {
-            "type": "integer"
+          "account": {
+            "$ref": "#/components/schemas/OutreachAccount"
           },
-          "oldestTouchDays": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "medianTouchDays": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "byStage": {
+          "months": {
             "type": "array",
             "items": {
-              "type": "integer"
+              "$ref": "#/components/schemas/OutreachMonth"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "withLog": {
+            "type": "integer"
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutreachContact"
             }
           }
         },
         "required": [
-          "ownerId",
-          "ownerName",
-          "openLeads",
-          "staleLeads",
-          "oldestTouchDays",
-          "medianTouchDays",
-          "byStage"
+          "fetchedAt",
+          "stale",
+          "target",
+          "account",
+          "months",
+          "total",
+          "withLog",
+          "contacts"
         ]
       },
-      "CrmColdLead": {
+      "OutreachContact": {
         "type": "object",
         "properties": {
-          "id": {
+          "leadId": {
             "type": "integer"
-          },
-          "name": {
-            "type": "string"
           },
           "company": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "stageName": {
             "type": "string"
           },
-          "ownerName": {
+          "at": {
+            "type": "string"
+          },
+          "stageName": {
             "type": [
               "string",
               "null"
             ]
           },
-          "daysSinceTouch": {
-            "type": "integer"
+          "hasLog": {
+            "type": "boolean"
           }
         },
         "required": [
-          "id",
-          "name",
+          "leadId",
           "company",
+          "at",
           "stageName",
-          "ownerName",
-          "daysSinceTouch"
+          "hasLog"
         ]
       },
       "AdminOverview": {
@@ -3887,20 +3914,20 @@
         }
       }
     },
-    "/v1/admin/analytics/crm": {
+    "/v1/admin/analytics/outreach": {
       "get": {
-        "operationId": "adminCrmAnalytics",
+        "operationId": "adminOutreachReport",
         "tags": [
           "Admin"
         ],
-        "description": "A read-only snapshot of the Odoo CRM pipeline: how dormant it is, who owes follow-ups, which companies have gone cold, and what the outreach converted at. Served from a short in-process cache — `fetchedAt` says how old it is and `stale` says whether Odoo could not be re-read. Requires the `analytics.read` capability.",
+        "description": "Who has contacted which companies this campaign, read from Odoo's stage history. A company counts once per campaign, for whoever moves it out of `Prospectes`. Requires the `analytics.read` capability.",
         "responses": {
           "200": {
-            "description": "The CRM snapshot.",
+            "description": "The current campaign's outreach.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CrmAnalytics"
+                  "$ref": "#/components/schemas/OutreachReport"
                 }
               }
             }
@@ -3925,8 +3952,152 @@
               }
             }
           },
+          "404": {
+            "description": "No current campaign, or no such member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "Odoo is unconfigured or unreachable and no cached snapshot exists.",
+            "description": "Odoo is unconfigured or unreachable and no cached copy exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/members/{userId}/outreach": {
+      "get": {
+        "operationId": "adminMemberOutreach",
+        "tags": [
+          "Admin"
+        ],
+        "description": "One member's company contacts. Requires the `analytics.read` capability.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "example": "user_123"
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The member's outreach.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberOutreach"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session cookie, or the session is expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session's role lacks the required capability, or the user has not completed onboarding.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No current campaign, or no such member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Odoo is unconfigured or unreachable and no cached copy exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/profile/outreach": {
+      "get": {
+        "operationId": "adminOwnOutreach",
+        "tags": [
+          "Admin"
+        ],
+        "description": "The signed-in member's own company contacts. The user id comes from the session. Requires `admin.access`.",
+        "responses": {
+          "200": {
+            "description": "The signed-in member's outreach.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberOutreach"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session cookie, or the session is expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session's role lacks the required capability, or the user has not completed onboarding.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No current campaign, or no such member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Odoo is unconfigured or unreachable and no cached copy exists.",
             "content": {
               "application/json": {
                 "schema": {

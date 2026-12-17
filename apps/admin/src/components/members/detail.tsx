@@ -39,9 +39,12 @@ function EmailAddress({ address }: { address: AdminMemberEmail }) {
 export function MemberDetail({
   userId,
   initialData,
+  outreach,
 }: {
   userId: string;
   initialData: AdminMemberDetail;
+  /** Rendered by the page: it comes from Odoo, not from the member record. */
+  outreach: React.ReactNode;
 }) {
   const { data } = useMember(userId, initialData);
   const member = data ?? initialData;
@@ -83,6 +86,8 @@ export function MemberDetail({
           </Field>
         </FieldList>
       </Section>
+
+      {outreach}
 
       <MembershipTimeline
         memberships={member.memberships}

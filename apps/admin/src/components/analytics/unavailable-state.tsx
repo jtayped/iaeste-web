@@ -12,12 +12,12 @@ import { ODOO_URL } from "@/lib/nav";
  * read our own logs for an hour, so this screen names the other system and
  * links to it.
  */
-export function UnavailableState({ detail }: { detail: string }) {
+export function UnavailableState() {
   return (
     <EmptyState
       icon={CloudOff}
       title="odoo no respon"
-      description={`no hem pogut llegir el crm i no en tenim cap còpia recent: ${detail}. no és un problema d'aquesta pàgina — quan odoo torni, les xifres tornaran soles.`}
+      description="no hem pogut llegir el crm i no en tenim cap còpia recent. quan odoo torni, les xifres tornaran soles."
       action={
         <a
           href={ODOO_URL}
