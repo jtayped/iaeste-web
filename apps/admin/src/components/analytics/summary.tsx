@@ -42,15 +42,9 @@ export function SummaryHeadline({ report }: { report: OutreachReport }) {
             ) : null}
           </p>
           {month.target > 0 ? (
-            <>
-              <div className="mt-3 max-w-md">
-                <Bar value={month.contacts} max={month.target} />
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {report.target} per cada membre que ja hi és des d&apos;abans
-                d&apos;aquest mes.
-              </p>
-            </>
+            <div className="mt-3 max-w-md">
+              <Bar value={month.contacts} max={month.target} />
+            </div>
           ) : (
             <p className="mt-2 text-xs text-muted-foreground">
               aquest mes no hi ha objectiu.
@@ -62,17 +56,14 @@ export function SummaryHeadline({ report }: { report: OutreachReport }) {
         <StatTile
           label="aquest curs"
           value={formatCount(report.contacts.length)}
-          hint={`empreses contactades a la campanya ${report.campaign.label}.`}
         />
         <StatTile
           label="membres que hi participen"
           value={`${formatCount(contacting)} de ${formatCount(members)}`}
-          hint="han contactat almenys una empresa amb el seu compte."
         />
         <StatTile
           label="per contactar"
           value={formatCount(report.waiting.companies.length)}
-          hint="amb telèfon o correu, i que encara ningú no ha tocat."
         />
       </div>
     </Card>
@@ -144,8 +135,7 @@ export function SummaryNotes({ report }: { report: OutreachReport }) {
         {shared > 0 ? (
           <li>
             {formatCount(shared)} de les empreses contactades es van moure amb
-            el compte compartit iaeste admin. no compten per a ningú, perquè no
-            se sap qui va ser.
+            el compte compartit iaeste admin. no compten per a ningú.
           </li>
         ) : null}
         {other > 0 ? (
@@ -160,7 +150,7 @@ export function SummaryNotes({ report }: { report: OutreachReport }) {
               ? `${formatCount(noAccount)} membres no tenen compte d'odoo amb cap dels seus correus. `
               : null}
             {portal > 0
-              ? `${formatCount(portal)} en tenen un de tipus portal, que no deixa obrir el crm. `
+              ? `${formatCount(portal)} en tenen un que no dona accés al crm. `
               : null}
             <Link href="/analytics/members" className={INLINE_LINK}>
               mira qui són

@@ -2,7 +2,6 @@ import {
   AnalyticsPage,
   analyticsMetadata,
 } from "@/components/analytics/analytics-page";
-import { CountingRule } from "@/components/analytics/counting-rule";
 import {
   MonthsPanel,
   OutcomesPanel,
@@ -24,7 +23,6 @@ export default function AnalyticsSummaryPage() {
             <OutcomesPanel outcomes={report.outcomes} />
           </div>
           <SummaryNotes report={report} />
-          <CountingRule target={report.target} />
         </>
       )}
     </AnalyticsPage>

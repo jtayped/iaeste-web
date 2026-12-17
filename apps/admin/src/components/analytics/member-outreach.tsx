@@ -1,4 +1,5 @@
 import { Section, SectionNote } from "@/components/admin/detail-panel";
+import { ContactsSheet } from "@/components/analytics/contacts-sheet";
 import { ContactsTable } from "@/components/analytics/contacts-table";
 import { MonthCount } from "@/components/analytics/month-count";
 import {
@@ -9,12 +10,15 @@ import {
   type OutreachResult,
 } from "@/lib/analytics";
 
+/** Rows shown on the page itself; the rest wait in the sheet. */
+const LATEST = 5;
+
 function accountNote(account: OutreachAccount, own: boolean): string | null {
   if (account === "ok") return null;
   if (account === "portal") {
     return own
-      ? "el teu compte d'odoo és de tipus portal i no deixa obrir el crm. demana a una persona administradora que el canviï."
-      : "té un compte d'odoo de tipus portal, que no deixa obrir el crm. cal canviar-lo des d'odoo.";
+      ? "el teu compte d'odoo no té accés al crm. demana a una persona administradora que el passi a usuari intern."
+      : "el seu compte d'odoo no té accés al crm. cal passar-lo a usuari intern des d'odoo.";
   }
   return own
     ? "no trobem cap compte d'odoo amb els teus correus, i sense compte no et podem comptar res. demana'l a una persona administradora."
@@ -30,8 +34,7 @@ function Figures({ outreach }: { outreach: MemberOutreach }) {
           {formatCount(total)}
         </span>{" "}
         <span className="text-muted-foreground">
-          aquest curs, {formatCount(withLog)} amb nota. l&apos;objectiu és{" "}
-          {target} al mes.
+          aquest curs, {formatCount(withLog)} amb nota
         </span>
       </p>
       <dl className="mt-4 grid grid-cols-4 gap-x-3 gap-y-4 sm:grid-cols-6">
@@ -81,14 +84,7 @@ export function MemberOutreachSection({
   const outreach = result.data;
   const note = accountNote(outreach.account, own);
   return (
-    <Section
-      title="empreses contactades"
-      description={
-        own
-          ? "les empreses que has tret de «Prospectes» a odoo amb el teu compte. només ho veieu tu i les persones administradores."
-          : "les empreses que ha tret de «Prospectes» a odoo amb el seu compte. els mesos són d'aquest curs; la llista inclou els anteriors."
-      }
-    >
+    <Section title="empreses contactades">
       {note ? (
         <p className="max-w-[72ch] text-sm text-[var(--warning-soft-foreground)]">
           {note}
@@ -96,7 +92,10 @@ export function MemberOutreachSection({
       ) : null}
       <Figures outreach={outreach} />
       {outreach.contacts.length > 0 ? (
-        <ContactsTable contacts={outreach.contacts} />
+        <ContactsTable contacts={outreach.contacts.slice(0, LATEST)} />
+      ) : null}
+      {outreach.contacts.length > LATEST ? (
+        <ContactsSheet contacts={outreach.contacts} />
       ) : null}
     </Section>
   );

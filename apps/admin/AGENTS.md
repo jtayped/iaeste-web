@@ -254,8 +254,9 @@ toasts a failure like any other mutation.
 `/analytics`, and the contacts block on a member's fitxa and profile, renders a
 fixed five-minute Odoo snapshot with no query of its own: there is no route to
 sort, so "server-side sort" there would mean sorting an in-memory array inside
-the API. Leave them as they are; if they ever need ordering or search, the
-snapshot has to become a queryable list first.
+the API. Paging is the one exception: `<PagedContacts>` slices on the client,
+because the page already holds every row. Anything that needs ordering or
+search has to turn the snapshot into a queryable list first.
 
 ## Analytics
 
@@ -266,8 +267,7 @@ the screens for Odoo being down or no campaign being current. A new page is an
 entry in `ANALYTICS_PAGES` plus a route that passes its key.
 
 What counts as a contact is decided in one place,
-`apps/api/src/lib/outreach.ts`. `<CountingRule>` is that rule in words for the
-committee, so change both together.
+`apps/api/src/lib/outreach.ts`.
 
 ## PWA
 

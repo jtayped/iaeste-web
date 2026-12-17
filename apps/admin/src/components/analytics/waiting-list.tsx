@@ -14,11 +14,9 @@ export function WaitingList({
   return (
     <section className="space-y-3">
       <p className="max-w-[72ch] text-sm text-muted-foreground">
-        {formatCount(companies.length)} empreses a «Prospectes» amb telèfon o
-        correu. quan en contactis una, mou-la d&apos;etapa a odoo amb el teu
-        compte.
+        {formatCount(companies.length)} empreses
         {unreachable > 0
-          ? ` n'hi ha ${formatCount(unreachable)} més sense cap dada de contacte, que no surten aquí.`
+          ? `, i ${formatCount(unreachable)} més sense telèfon ni correu`
           : null}
       </p>
       {companies.length === 0 ? (

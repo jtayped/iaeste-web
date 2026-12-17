@@ -19,9 +19,7 @@ export function FreshnessFooter({
     <footer className="space-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
       <p>
         llegit d&apos;odoo el{" "}
-        <span className="tabular-nums">{formatDateTime(fetchedAt)}</span> (utc).
-        el servidor en guarda una còpia uns 5 minuts, així que aquestes xifres
-        poden anar fins a 5 minuts endarrerides.
+        <span className="tabular-nums">{formatDateTime(fetchedAt)}</span> (utc)
       </p>
       {stale ? (
         <p className="flex items-start gap-2 text-[var(--warning-soft-foreground)]">

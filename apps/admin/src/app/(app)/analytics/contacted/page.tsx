@@ -2,7 +2,7 @@ import {
   AnalyticsPage,
   analyticsMetadata,
 } from "@/components/analytics/analytics-page";
-import { ContactsTable } from "@/components/analytics/contacts-table";
+import { PagedContacts } from "@/components/analytics/paged-contacts";
 
 export const dynamic = "force-dynamic";
 export const metadata = analyticsMetadata("contacted");
@@ -10,7 +10,7 @@ export const metadata = analyticsMetadata("contacted");
 export default function AnalyticsContactedPage() {
   return (
     <AnalyticsPage page="contacted">
-      {(report) => <ContactsTable contacts={report.contacts} />}
+      {(report) => <PagedContacts contacts={report.contacts} pageSize={20} />}
     </AnalyticsPage>
   );
 }

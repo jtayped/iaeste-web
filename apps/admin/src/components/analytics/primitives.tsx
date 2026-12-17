@@ -96,25 +96,16 @@ export function BarRow({
 }
 
 /**
- * The dashboard's `MetricBody` shape — label above, `tabular-nums` figure,
- * hint below — reused so a number means the same thing on both screens.
+ * The dashboard's `MetricBody` shape — label above, `tabular-nums` figure
+ * below — reused so a number means the same thing on both screens.
  */
-export function StatTile({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint: React.ReactNode;
-}) {
+export function StatTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="h-full p-4">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">
         {value}
       </p>
-      <p className="mt-1 max-w-[36ch] text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }
