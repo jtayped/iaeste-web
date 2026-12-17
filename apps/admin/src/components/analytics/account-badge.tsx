@@ -39,7 +39,7 @@ export function AccountBadge({
           className={badgeVariants({
             variant: "outline",
             className:
-              "relative mt-1 w-fit cursor-help ring-ring outline-none after:absolute after:inset-x-0 after:-inset-y-2.5 focus-visible:ring-2",
+              "relative mt-1 w-fit cursor-help whitespace-nowrap ring-ring outline-none after:absolute after:inset-x-0 after:-inset-y-2.5 focus-visible:ring-2",
           })}
         >
           {label}

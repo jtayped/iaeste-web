@@ -74,7 +74,9 @@ export function CalendarPanels({ report }: { report: OutreachReport }) {
               detail={
                 period.state === "next"
                   ? null
-                  : `${formatCount(period.contacts)} empreses contactades`
+                  : period.contacts === 1
+                    ? "1 empresa contactada"
+                    : `${formatCount(period.contacts)} empreses contactades`
               }
               status={
                 period.daysLeft === null

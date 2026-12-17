@@ -32,7 +32,7 @@ async function read<T>(
   if (status === 401 || status === 403) return { status: "forbidden" };
   if (status === 404) return { status: "notFound" };
   if (result.error?.error.code === "UPSTREAM_UNAVAILABLE") {
-    return { status: "unavailable", message: result.error.error.message };
+    return { status: "unavailable" };
   }
   if (result.error || !result.data) {
     return { status: "error", message: `l'api ha respost ${status}` };

@@ -134,28 +134,30 @@ export function SummaryNotes({ report }: { report: OutreachReport }) {
       <ul className="max-w-[72ch] list-disc space-y-2 pl-5 text-sm text-muted-foreground">
         {shared > 0 ? (
           <li>
-            {formatCount(shared)} de les empreses contactades es van moure amb
-            el compte compartit iaeste admin. no compten per a ningú.
+            empreses mogudes amb el compte compartit iaeste admin, que no
+            compten per a ningú: {formatCount(shared)}
           </li>
         ) : null}
         {other > 0 ? (
           <li>
-            {formatCount(other)} les va moure algú que no és membre actual o que
-            fa servir un altre correu a odoo.
+            empreses mogudes per algú que no és membre actual o que fa servir un
+            altre correu a odoo: {formatCount(other)}
           </li>
         ) : null}
-        {noAccount + portal > 0 ? (
+        {noAccount > 0 ? (
           <li>
-            {noAccount > 0
-              ? `${formatCount(noAccount)} membres no tenen compte d'odoo amb cap dels seus correus. `
-              : null}
-            {portal > 0
-              ? `${formatCount(portal)} en tenen un que no dona accés al crm. `
-              : null}
             <Link href="/analytics/members" className={INLINE_LINK}>
-              mira qui són
+              membres sense compte d&apos;odoo
             </Link>
-            .
+            : {formatCount(noAccount)}
+          </li>
+        ) : null}
+        {portal > 0 ? (
+          <li>
+            <Link href="/analytics/members" className={INLINE_LINK}>
+              membres amb un compte sense accés al crm
+            </Link>
+            : {formatCount(portal)}
           </li>
         ) : null}
       </ul>

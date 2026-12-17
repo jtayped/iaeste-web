@@ -14,7 +14,8 @@ export function WaitingList({
   return (
     <section className="space-y-3">
       <p className="max-w-[72ch] text-sm text-muted-foreground">
-        {formatCount(companies.length)} empreses
+        {formatCount(companies.length)}{" "}
+        {companies.length === 1 ? "empresa" : "empreses"}
         {unreachable > 0
           ? `, i ${formatCount(unreachable)} més sense telèfon ni correu`
           : null}

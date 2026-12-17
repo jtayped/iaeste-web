@@ -139,7 +139,7 @@ export async function AnalyticsFrame<
           />
         </>
       ) : result.status === "unavailable" ? (
-        <UnavailableState detail={result.message} />
+        <UnavailableState />
       ) : result.status === "notFound" ? (
         <EmptyState icon={CalendarOff} {...missing} />
       ) : result.status === "forbidden" ? (

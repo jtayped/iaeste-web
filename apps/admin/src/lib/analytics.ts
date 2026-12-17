@@ -21,7 +21,7 @@ export type OutreachResult<T> =
   | { status: "ok"; data: T }
   | { status: "forbidden" }
   | { status: "notFound" }
-  | { status: "unavailable"; message: string }
+  | { status: "unavailable" }
   | { status: "error"; message: string };
 
 /** `1149` → `1.149`. Catalan groups thousands with a full stop. */
