@@ -8,16 +8,26 @@ import { UnavailableState } from "@/components/analytics/unavailable-state";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { PageShell } from "@/components/shell/page-shell";
-import type { OutreachReport } from "@/lib/analytics";
+import type { OutreachReport, OutreachResult } from "@/lib/analytics";
 import { fetchOutreachReport } from "@/lib/analytics.server";
 import { adminMetadata, type BreadcrumbEntry } from "@/lib/page-title";
+import {
+  hasPageCapability,
+  requirePageCapability,
+} from "@/lib/permissions.server";
 
-/** The four analytics pages, in the order the tabs show them. */
+/** The analytics pages, in the order the tabs show them. */
 export const ANALYTICS_PAGES = {
-  summary: {
+  own: {
     href: "/analytics",
-    tab: "resum",
+    tab: "jo",
     title: "analítiques",
+    description: "les empreses que has contactat aquest curs.",
+  },
+  summary: {
+    href: "/analytics/summary",
+    tab: "resum",
+    title: "resum",
     description: "com va la campanya de trucades i correus a empreses.",
   },
   members: {
@@ -44,7 +54,7 @@ export const ANALYTICS_PAGES = {
 export type AnalyticsPageKey = keyof typeof ANALYTICS_PAGES;
 
 function breadcrumb(page: AnalyticsPageKey): BreadcrumbEntry[] {
-  return page === "summary"
+  return page === "own"
     ? [{ label: "analítiques" }]
     : [
         { label: "analítiques", href: "/analytics" },
@@ -57,7 +67,10 @@ export function analyticsMetadata(page: AnalyticsPageKey) {
   return adminMetadata(breadcrumb(page), title, description);
 }
 
-/** Links rather than a tab widget: each view is a page with its own address. */
+/**
+ * Links rather than a tab widget: each view is a page with its own address.
+ * Someone who can only open their own page gets no tabs.
+ */
 function AnalyticsTabs({ current }: { current: AnalyticsPageKey }) {
   return (
     <nav
@@ -90,17 +103,22 @@ function AnalyticsTabs({ current }: { current: AnalyticsPageKey }) {
 }
 
 /**
- * The frame of every analytics page: the tabs, the read, and the screens for
- * when there is nothing to show. `children` renders only with a report.
+ * The frame of every analytics page: the tabs, and the screens for when there
+ * is nothing to show. `children` renders only with data.
  */
-export async function AnalyticsPage({
+export async function AnalyticsFrame<
+  T extends { fetchedAt: string; stale: boolean },
+>({
   page,
+  result,
+  missing,
   children,
 }: {
   page: AnalyticsPageKey;
-  children: (report: OutreachReport) => React.ReactNode;
+  result: OutreachResult<T>;
+  missing: { title: string; description: string };
+  children: (data: T) => React.ReactNode;
 }) {
-  const result = await fetchOutreachReport();
   const { title, description } = ANALYTICS_PAGES[page];
 
   return (
@@ -109,7 +127,9 @@ export async function AnalyticsPage({
       title={title}
       description={description}
     >
-      <AnalyticsTabs current={page} />
+      {(await hasPageCapability("analytics.read")) ? (
+        <AnalyticsTabs current={page} />
+      ) : null}
       {result.status === "ok" ? (
         <>
           {children(result.data)}
@@ -121,11 +141,7 @@ export async function AnalyticsPage({
       ) : result.status === "unavailable" ? (
         <UnavailableState detail={result.message} />
       ) : result.status === "notFound" ? (
-        <EmptyState
-          icon={CalendarOff}
-          title="no hi ha cap campanya actual"
-          description="les empreses es compten per campanya. marca'n una com a actual i les xifres sortiran aquí."
-        />
+        <EmptyState icon={CalendarOff} {...missing} />
       ) : result.status === "forbidden" ? (
         <ErrorState
           title="no tens accés a aquestes dades"
@@ -135,5 +151,29 @@ export async function AnalyticsPage({
         <ErrorState detail={result.message} />
       )}
     </PageShell>
+  );
+}
+
+/** A page about the whole committee, for whoever may read everyone's figures. */
+export async function AnalyticsPage({
+  page,
+  children,
+}: {
+  page: Exclude<AnalyticsPageKey, "own">;
+  children: (report: OutreachReport) => React.ReactNode;
+}) {
+  await requirePageCapability("analytics.read");
+  return (
+    <AnalyticsFrame
+      page={page}
+      result={await fetchOutreachReport()}
+      missing={{
+        title: "no hi ha cap campanya actual",
+        description:
+          "les empreses es compten per campanya. marca'n una com a actual i les xifres sortiran aquí.",
+      }}
+    >
+      {children}
+    </AnalyticsFrame>
   );
 }

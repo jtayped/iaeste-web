@@ -92,8 +92,8 @@ the record a dynamic leaf names.
 
 `navGroups` has three groups. **principal** holds the `dashboard` (`/`,
 `exact`), which is also the breadcrumb/title root, and `analítiques`
-(`/analytics`, who contacts which companies); both are gated on reading the
-dashboard. **inscripcions** holds
+(`/analytics`, who contacts which companies); every member sees both.
+**inscripcions** holds
 `sol·licituds` (carries the pending badge) and `invitacions`; the shell hides
 this whole group when no campaign is open for registration. **organització**
 holds `membres` and `campanyes`. Anything that leaves the app is not a nav group
@@ -251,7 +251,7 @@ toasts a failure like any other mutation.
   list hook and an export hook, whose result goes to `<DataTable csvExport>`.
 
 **The analytics tables are outside this contract.** Everything under
-`/analytics`, and the contacts block on a member's fitxa and profile, renders a
+`/analytics`, and the contacts block on a member's fitxa, renders a
 fixed five-minute Odoo snapshot with no query of its own: there is no route to
 sort, so "server-side sort" there would mean sorting an in-memory array inside
 the API. Paging is the one exception: `<PagedContacts>` slices on the client,
@@ -260,11 +260,20 @@ search has to turn the snapshot into a queryable list first.
 
 ## Analytics
 
-Four pages share one read, `GET /v1/admin/analytics/outreach`, and one frame,
-`<AnalyticsPage>`: `/analytics` (resum), `/analytics/members`,
-`/analytics/contacted` and `/analytics/waiting`. The frame owns the tabs and
-the screens for Odoo being down or no campaign being current. A new page is an
-entry in `ANALYTICS_PAGES` plus a route that passes its key.
+`/analytics` ("jo") is everyone's first tab: the viewer's own month, streak and
+milestones, from `GET /v1/admin/profile/outreach`. It shows nobody else's
+figures, and there is no ranking. The other tabs, `/analytics/summary`,
+`/analytics/members`, `/analytics/contacted` and `/analytics/waiting`, need
+`analytics.read` and share one read, `GET /v1/admin/analytics/outreach`.
+
+`<AnalyticsFrame>` owns the tabs and the screens for Odoo being down or there
+being nothing to count. `<AnalyticsPage>` is that frame plus the capability
+check and the shared read. A new page is an entry in `ANALYTICS_PAGES` plus a
+route that passes its key.
+
+The periods and deadlines on the summary are constants in
+`src/lib/outreach-calendar.ts`. IAESTE España sets the exact deadlines each
+year, so the page only ever says "mitjan".
 
 What counts as a contact is decided in one place,
 `apps/api/src/lib/outreach.ts`.

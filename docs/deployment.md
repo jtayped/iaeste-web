@@ -153,7 +153,7 @@ OpenAPI document. Set the real values on the Coolify resource:
 - `INSCRIPCIONS_PUBLIC_ORIGIN`
 - `ADMIN_PUBLIC_ORIGIN`
 
-Optional, for the company outreach figures read from Odoo (`/v1/admin/analytics/outreach` and the contacts block on member pages):
+Optional, for the company outreach figures read from Odoo (`/v1/admin/analytics/outreach` the personal tab and the contacts block on member pages):
 
 - `ODOO_BASE_URL` — e.g. `https://iaestelleida.odoo.com`, https only
 - `ODOO_DATABASE` — the Odoo Online subdomain, e.g. `iaestelleida`

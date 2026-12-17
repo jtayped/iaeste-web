@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { UserRound } from "lucide-react";
 
-import { MemberOutreachSection } from "@/components/analytics/member-outreach";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { OwnProfile } from "@/components/profile/own-profile";
 import { PageShell, type BreadcrumbEntry } from "@/components/shell/page-shell";
 import { fetchOwnProfile } from "@/lib/admin.server";
-import { fetchOwnOutreach } from "@/lib/analytics.server";
 import { adminMetadata } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
@@ -19,18 +17,12 @@ const BREADCRUMB: BreadcrumbEntry[] = [{ label: TITLE }];
 export const metadata: Metadata = adminMetadata(BREADCRUMB, TITLE, DESCRIPTION);
 
 export default async function ProfilePage() {
-  const [result, outreach] = await Promise.all([
-    fetchOwnProfile(),
-    fetchOwnOutreach(),
-  ]);
+  const result = await fetchOwnProfile();
 
   return (
     <PageShell breadcrumb={BREADCRUMB} title={TITLE} description={DESCRIPTION}>
       {result.status === "ok" ? (
-        <>
-          <OwnProfile initialData={result.data} />
-          <MemberOutreachSection result={outreach} own />
-        </>
+        <OwnProfile initialData={result.data} />
       ) : result.status === "notFound" ? (
         <EmptyState
           icon={UserRound}

@@ -53,17 +53,44 @@ function Figures({ outreach }: { outreach: MemberOutreach }) {
   );
 }
 
+export function AccountNote({
+  account,
+  own,
+}: {
+  account: OutreachAccount;
+  own: boolean;
+}) {
+  const note = accountNote(account, own);
+  return note ? (
+    <p className="max-w-[72ch] text-sm text-[var(--warning-soft-foreground)]">
+      {note}
+    </p>
+  ) : null;
+}
+
+/** The months, the latest companies, and the way to the rest of them. */
+export function Contacts({ outreach }: { outreach: MemberOutreach }) {
+  const { contacts } = outreach;
+  return (
+    <Section title="empreses contactades">
+      <Figures outreach={outreach} />
+      {contacts.length > 0 ? (
+        <ContactsTable contacts={contacts.slice(0, LATEST)} />
+      ) : null}
+      {contacts.length > LATEST ? <ContactsSheet contacts={contacts} /> : null}
+    </Section>
+  );
+}
+
 /**
- * One person's company contacts, on their fitxa (`own={false}`) and on their
- * own profile. It is one block of a page about something else, so Odoo being
- * down costs a line of text here, never the page.
+ * One person's company contacts on their fitxa. It is one block of a page
+ * about something else, so Odoo being down costs a line of text here, never
+ * the page.
  */
 export function MemberOutreachSection({
   result,
-  own,
 }: {
   result: OutreachResult<MemberOutreach>;
-  own: boolean;
 }) {
   // No current campaign, or a viewer who may not see this: nothing to say.
   if (result.status === "notFound" || result.status === "forbidden") {
@@ -80,23 +107,10 @@ export function MemberOutreachSection({
       </Section>
     );
   }
-
-  const outreach = result.data;
-  const note = accountNote(outreach.account, own);
   return (
-    <Section title="empreses contactades">
-      {note ? (
-        <p className="max-w-[72ch] text-sm text-[var(--warning-soft-foreground)]">
-          {note}
-        </p>
-      ) : null}
-      <Figures outreach={outreach} />
-      {outreach.contacts.length > 0 ? (
-        <ContactsTable contacts={outreach.contacts.slice(0, LATEST)} />
-      ) : null}
-      {outreach.contacts.length > LATEST ? (
-        <ContactsSheet contacts={outreach.contacts} />
-      ) : null}
-    </Section>
+    <>
+      <AccountNote account={result.data.account} own={false} />
+      <Contacts outreach={result.data} />
+    </>
   );
 }

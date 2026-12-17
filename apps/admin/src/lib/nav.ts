@@ -60,7 +60,7 @@ export const navGroups: NavGroup[] = [
         href: "/analytics",
         label: "analítiques",
         icon: ChartNoAxesColumn,
-        capability: "analytics.read",
+        capability: "admin.access",
       },
     ],
   },

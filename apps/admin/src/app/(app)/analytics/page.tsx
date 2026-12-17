@@ -1,30 +1,32 @@
 import {
-  AnalyticsPage,
+  AnalyticsFrame,
   analyticsMetadata,
 } from "@/components/analytics/analytics-page";
-import {
-  MonthsPanel,
-  OutcomesPanel,
-  SummaryHeadline,
-  SummaryNotes,
-} from "@/components/analytics/summary";
+import { AccountNote, Contacts } from "@/components/analytics/member-outreach";
+import { OwnProgress } from "@/components/analytics/own-progress";
+import { fetchOwnOutreach } from "@/lib/analytics.server";
 
 export const dynamic = "force-dynamic";
-export const metadata = analyticsMetadata("summary");
+export const metadata = analyticsMetadata("own");
 
-export default function AnalyticsSummaryPage() {
+export default async function AnalyticsOwnPage() {
   return (
-    <AnalyticsPage page="summary">
-      {(report) => (
+    <AnalyticsFrame
+      page="own"
+      result={await fetchOwnOutreach()}
+      missing={{
+        title: "encara no hi ha res a comptar",
+        description:
+          "no hi ha cap campanya actual, o el teu compte no hi consta com a membre.",
+      }}
+    >
+      {(outreach) => (
         <>
-          <SummaryHeadline report={report} />
-          <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
-            <MonthsPanel months={report.months} />
-            <OutcomesPanel outcomes={report.outcomes} />
-          </div>
-          <SummaryNotes report={report} />
+          <AccountNote account={outreach.account} own />
+          <OwnProgress outreach={outreach} />
+          <Contacts outreach={outreach} />
         </>
       )}
-    </AnalyticsPage>
+    </AnalyticsFrame>
   );
 }

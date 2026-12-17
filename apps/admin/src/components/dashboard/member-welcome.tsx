@@ -13,7 +13,7 @@ function firstName(name: string | null): string | null {
  * The first thing a newly accepted member sees after following the magic link
  * in their acceptance email.
  *
- * Without it the dashboard opens on four counters and a sidebar with one entry,
+ * Without it the dashboard opens on four counters and a sidebar with two entries,
  * which reads as a product that failed to load rather than as the deliberately
  * small surface it is. So it says three things: you are in, this is all there
  * is here for now, and the committee will reach you by email — which is the

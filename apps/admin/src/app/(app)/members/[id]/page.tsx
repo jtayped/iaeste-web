@@ -67,7 +67,7 @@ export default async function MemberDetailPage({
       <MemberDetail
         userId={id}
         initialData={result.data}
-        outreach={<MemberOutreachSection result={outreach} own={false} />}
+        outreach={<MemberOutreachSection result={outreach} />}
       />
     </PageShell>
   );
