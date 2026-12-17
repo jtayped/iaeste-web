@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { MemberOutreachSection } from "@/components/analytics/member-outreach";
 import { ErrorState } from "@/components/error-state";
 import { MemberDetail } from "@/components/members/detail";
 import { PageShell, type BreadcrumbEntry } from "@/components/shell/page-shell";
 import { fetchMember } from "@/lib/admin.server";
 import { fullName } from "@/lib/admin-types";
+import { fetchMemberOutreach } from "@/lib/analytics.server";
 import { adminMetadata } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
@@ -58,10 +60,15 @@ export default async function MemberDetailPage({
   }
 
   const leaf = fullName(result.data.profile);
+  const outreach = await fetchMemberOutreach(id);
 
   return (
     <PageShell breadcrumb={crumb(leaf)} title={leaf} description={DESCRIPTION}>
-      <MemberDetail userId={id} initialData={result.data} />
+      <MemberDetail
+        userId={id}
+        initialData={result.data}
+        outreach={<MemberOutreachSection result={outreach} own={false} />}
+      />
     </PageShell>
   );
 }

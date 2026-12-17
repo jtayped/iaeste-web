@@ -12,15 +12,13 @@ import { getOdooConfig, type OdooConfig } from "../config";
  *
  * Everything here is read-only on purpose. Nothing in this codebase writes to
  * Odoo; the CRM is the system of record for company outreach and this is a
- * reporting pull. Keep it that way — adding a write path means revisiting the
- * API key's permissions, which are deliberately minimal.
+ * reporting pull. Keep it that way: reading the stage history
+ * (`mail.tracking.value`) takes an administrator's key, so Odoo itself will
+ * not stop a write made from here.
  */
 
 /** A resolved many2one field: `[id, display_name]`, or `false` when unset. */
 export type OdooMany2One = [number, string] | false;
-
-/** One row from a grouped read. Keys depend on the `groupby` and aggregates. */
-export type OdooGroupRow = Record<string, unknown>;
 
 /**
  * Odoo's evaluation context. `active_test: false` is the important one —
@@ -42,16 +40,6 @@ export interface SearchReadParams {
   context?: OdooContext;
 }
 
-export interface ReadGroupParams {
-  domain?: unknown[];
-  groupby: string[];
-  /** e.g. `["__count", "write_date:max"]`. */
-  aggregates?: string[];
-  limit?: number;
-  order?: string;
-  context?: OdooContext;
-}
-
 export interface OdooClient {
   searchCount(
     model: string,
@@ -62,11 +50,6 @@ export interface OdooClient {
     model: string,
     params: SearchReadParams,
   ): Promise<T[]>;
-  /**
-   * `formatted_read_group` — the Odoo 19 name for a grouped aggregate read.
-   * Does the GROUP BY inside Odoo so we pull a dozen rows instead of 1,149.
-   */
-  readGroup(model: string, params: ReadGroupParams): Promise<OdooGroupRow[]>;
 }
 
 /** Raised when `ODOO_*` is unset: the integration is off, not broken. */
@@ -207,24 +190,6 @@ export function createOdooClient(
         );
       }
       return rows;
-    },
-
-    async readGroup(model, params) {
-      const rows = await call<unknown>(model, "formatted_read_group", {
-        domain: params.domain ?? [],
-        groupby: params.groupby,
-        aggregates: params.aggregates ?? ["__count"],
-        ...(params.limit === undefined ? {} : { limit: params.limit }),
-        ...(params.order === undefined ? {} : { order: params.order }),
-        ...(params.context ? { context: params.context } : {}),
-      });
-      if (!Array.isArray(rows)) {
-        throw new OdooError(
-          `Expected groups from ${model}, got a non-array`,
-          200,
-        );
-      }
-      return rows as OdooGroupRow[];
     },
   };
 }

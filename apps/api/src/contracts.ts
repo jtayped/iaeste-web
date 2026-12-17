@@ -961,120 +961,123 @@ export const pushUnsubscribeResponseSchema = z
   .object({ status: z.literal("unsubscribed") })
   .openapi("PushUnsubscribeResponse");
 
-// --- Admin: CRM analytics --------------------------------------------------
+// --- Admin: outreach (who contacts companies, read from Odoo) -------------
 
-export const crmStageBucketSchema = z
+const outreachAccountSchema = z
+  .enum(["ok", "portal", "none"])
+  .openapi("OutreachAccount", {
+    description:
+      "`ok`: can use the CRM. `portal`: has an Odoo account that cannot open " +
+      "the CRM. `none`: no Odoo account under any of their addresses.",
+  });
+
+const outreachMonthSchema = z
   .object({
-    stageId: z.number().int(),
-    /** Odoo's own label, e.g. "Prospectes". */
-    name: z.string(),
-    /** Active (non-archived) leads currently sitting here. */
-    active: z.number().int(),
-    /** Archived leads currently sitting here. */
-    archived: z.number().int(),
-    total: z.number().int(),
+    /** `2026-10`, in Europe/Madrid. */
+    key: z.string(),
+    contacts: z.number().int(),
+    /** Whether the monthly target applies to this person this month. */
+    due: z.boolean(),
   })
-  .openapi("CrmStageBucket");
+  .openapi("OutreachMonth");
 
-export const crmFunnelStepSchema = z
+const outreachContactShape = {
+  leadId: z.number().int(),
+  company: z.string(),
+  at: z.string(),
+  /** Where the company sits today, or null once deleted in Odoo. */
+  stageName: z.string().nullable(),
+  /** The person who moved it also wrote a call, email or note on it. */
+  hasLog: z.boolean(),
+};
+
+const outreachTallyShape = {
+  account: outreachAccountSchema,
+  months: z.array(outreachMonthSchema),
+  total: z.number().int(),
+  withLog: z.number().int(),
+};
+
+const outreachFreshnessShape = {
+  /** When this was read from Odoo. Up to five minutes old. */
+  fetchedAt: z.string(),
+  /** Odoo could not be re-read, so this is the last good copy. */
+  stale: z.boolean(),
+  /** Companies each member is asked to contact a month. */
+  target: z.number().int(),
+};
+
+export const memberOutreachSchema = z
   .object({
-    stageId: z.number().int(),
-    name: z.string(),
-    /**
-     * Leads whose *current* stage is this one or further along, across active
-     * and archived. An approximation: Odoo will not let this API key read
-     * `mail.tracking.value`, so there is no stage-transition history and a
-     * lead that advanced then moved back reads as never having advanced.
-     */
-    reached: z.number().int(),
-    /**
-     * `reached` over the previous step's `reached`, or null when that base is
-     * too small for the ratio to mean anything.
-     */
-    stepRate: z.number().nullable(),
+    ...outreachFreshnessShape,
+    ...outreachTallyShape,
+    /** Newest first. The tallies cover the current campaign, this does not. */
+    contacts: z.array(
+      z.object(outreachContactShape).openapi("OutreachContact"),
+    ),
   })
-  .openapi("CrmFunnelStep");
+  .openapi("MemberOutreach");
 
-export const crmOwnerRowSchema = z
+export const outreachReportSchema = z
   .object({
-    /** null for leads with no salesperson in Odoo. */
-    ownerId: z.number().int().nullable(),
-    /** null when unassigned; the UI supplies the label. */
-    ownerName: z.string().nullable(),
-    openLeads: z.number().int(),
-    staleLeads: z.number().int(),
-    oldestTouchDays: z.number().int().nullable(),
-    medianTouchDays: z.number().nullable(),
-    /** Open-lead counts per ladder stage, in ladder order. */
-    byStage: z.array(z.number().int()),
-  })
-  .openapi("CrmOwnerRow");
-
-export const crmColdLeadSchema = z
-  .object({
-    id: z.number().int(),
-    name: z.string(),
-    company: z.string().nullable(),
-    stageName: z.string(),
-    ownerName: z.string().nullable(),
-    daysSinceTouch: z.number().int(),
-  })
-  .openapi("CrmColdLead");
-
-export const crmAnalyticsSchema = z
-  .object({
-    /** When this snapshot was read from Odoo. May be up to the TTL old. */
-    fetchedAt: z.string(),
-    /** The snapshot is past its TTL and Odoo could not be re-read. */
-    stale: z.boolean(),
-    /** The active-lead read hit its row cap, so totals under-report. */
-    truncated: z.boolean(),
-
-    activity: z.object({
-      /** Most recent `write_date` across the active leads. */
-      lastActivityAt: z.string().nullable(),
-      daysSinceLastActivity: z.number().int().nullable(),
-      touchedLast7Days: z.number().int(),
-      touchedLast30Days: z.number().int(),
+    ...outreachFreshnessShape,
+    campaign: z.object({ id: z.string(), label: z.string() }),
+    months: z.array(
+      z.object({
+        key: z.string(),
+        contacts: z.number().int(),
+        /** The month's target summed over the members it applies to. */
+        target: z.number().int(),
+      }),
+    ),
+    /** Current stage of the companies contacted this campaign. */
+    outcomes: z.array(
+      z.object({
+        stageId: z.number().int(),
+        name: z.string(),
+        count: z.number().int(),
+      }),
+    ),
+    /** The current campaign's active members, most contacts first. */
+    members: z.array(
+      z
+        .object({
+          userId: z.string(),
+          name: z.string(),
+          surnames: z.string(),
+          ...outreachTallyShape,
+        })
+        .openapi("OutreachMember"),
+    ),
+    contacts: z.array(
+      z
+        .object({
+          ...outreachContactShape,
+          /** null when no current member made it, or nobody can tell who did. */
+          member: z.object({ userId: z.string(), name: z.string() }).nullable(),
+          /** Made with the shared IAESTE Admin login. */
+          shared: z.boolean(),
+        })
+        .openapi("OutreachReportContact"),
+    ),
+    /** Active companies nobody has contacted this campaign. */
+    waiting: z.object({
+      companies: z.array(
+        z
+          .object({
+            leadId: z.number().int(),
+            name: z.string(),
+            ownerName: z.string().nullable(),
+            hasPhone: z.boolean(),
+            hasEmail: z.boolean(),
+          })
+          .openapi("OutreachWaitingCompany"),
+      ),
+      /** Waiting companies left out for having neither phone nor email. */
+      unreachable: z.number().int(),
     }),
-
-    totals: z.object({
-      /** Scope: every lead, archived included. */
-      allLeads: z.number().int(),
-      activeLeads: z.number().int(),
-      archivedLeads: z.number().int(),
-      wonLeads: z.number().int(),
-      droppedLeads: z.number().int(),
-      /** Scope: active, on a ladder stage, not won — the follow-up queue. */
-      openLeads: z.number().int(),
-      unassignedLeads: z.number().int(),
-      staleLeads: z.number().int(),
-    }),
-
-    stages: z.array(crmStageBucketSchema),
-    funnel: z.array(crmFunnelStepSchema),
-    /** Stages in neither the ladder nor the drop-out set. Surfaced, never dropped. */
-    unclassifiedStages: z.array(crmStageBucketSchema),
-
-    /** Open leads by days since last touch. */
-    staleBuckets: z.object({
-      upTo6: z.number().int(),
-      from7To29: z.number().int(),
-      from30To89: z.number().int(),
-      from90: z.number().int(),
-    }),
-
-    owners: z.array(crmOwnerRowSchema),
-    coldLeads: z.array(crmColdLeadSchema),
-
-    won: z.object({
-      count: z.number().int(),
-      medianDaysToClose: z.number().nullable(),
-      /** How many won leads carry a usable `day_close`. Small: print it. */
-      sampleSize: z.number().int(),
-    }),
   })
-  .openapi("CrmAnalytics");
+  .openapi("OutreachReport");
 
 // --- Broadcasts (the admin email composer) --------------------------------
 

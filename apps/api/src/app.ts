@@ -19,6 +19,7 @@ import {
   createMemberRepository,
   createMembershipEventRepository,
   createMembershipRepository,
+  createOutreachPeopleRepository,
   createOverviewRepository,
   createPushSubscriptionRepository,
   createUserEmailRepository,
@@ -34,9 +35,14 @@ import { getAllowedOrigins, getWebPushConfig } from "./config";
 import { errorBody } from "./lib/api-error";
 import { OdooError, OdooNotConfiguredError } from "./lib/odoo";
 import {
-  createCrmAnalyticsService,
-  type CrmAnalyticsService,
-} from "./services/crm-analytics-service";
+  buildMemberOutreach,
+  buildOutreachReport,
+  type OutreachCampaign,
+} from "./lib/outreach";
+import {
+  createOutreachService,
+  type OutreachService,
+} from "./services/outreach-service";
 import {
   createNoopPushNotifier,
   createPushNotifier,
@@ -106,7 +112,9 @@ import {
   adminMemberSetRoleRoute,
   adminSetMemberEmailsRoute,
   adminListRegistrationsRoute,
-  adminCrmAnalyticsRoute,
+  adminMemberOutreachRoute,
+  adminOutreachReportRoute,
+  adminOwnOutreachRoute,
   adminOverviewRoute,
   adminPushPublicKeyRoute,
   adminPushSubscribeRoute,
@@ -161,7 +169,7 @@ type AppDependencies = {
   /** IA: overridable so tests inject a recording push notifier. */
   pushNotifier?: PushNotifier;
   /** Injected in tests; the real one reaches Odoo over HTTP. */
-  crmAnalytics?: CrmAnalyticsService;
+  outreach?: OutreachService;
   /**
    * The database the admin domain handlers (overview, campaigns, members,
    * invitations) use. Defaults to the app-wide `getDb()`; overridable so
@@ -754,8 +762,13 @@ export function createApp(dependencies: AppDependencies = {}) {
   });
 
   app.use("/v1/admin/profile", requireCapability("admin.access"));
+  app.use("/v1/admin/profile/outreach", requireCapability("admin.access"));
   app.use("/v1/admin/overview", requireCapability("dashboard.read"));
-  app.use("/v1/admin/analytics/crm", requireCapability("analytics.read"));
+  app.use("/v1/admin/analytics/outreach", requireCapability("analytics.read"));
+  app.use(
+    "/v1/admin/members/:userId/outreach",
+    requireCapability("analytics.read"),
+  );
   app.use(
     "/v1/admin/push/public-key",
     requireCapability("notifications.manage"),
@@ -944,36 +957,117 @@ export function createApp(dependencies: AppDependencies = {}) {
     return c.json(toOwnProfile(profile, emails), 200);
   });
 
-  const crmAnalytics =
-    dependencies.crmAnalytics ?? createCrmAnalyticsService({ logger });
+  const outreach = dependencies.outreach ?? createOutreachService({ logger });
 
-  app.openapi(adminCrmAnalyticsRoute, async (c) => {
+  /** The campaigns outreach is counted over: the current one, then older ones. */
+  async function outreachCampaigns(db: Database) {
+    const rows = await createCampaignRepository(db).list();
+    const toCampaign = (row: (typeof rows)[number]): OutreachCampaign => ({
+      id: row.id,
+      label: row.label,
+      startsAt: row.membershipStartsAt,
+      endsAt: row.membershipEndsAt,
+    });
+    const current = rows.find((row) => row.isCurrent);
+    if (!current) return undefined;
+    const earlier = rows.filter(
+      (row) =>
+        row.state !== "draft" &&
+        row.membershipStartsAt < current.membershipStartsAt,
+    );
+    return [toCampaign(current), ...earlier.map(toCampaign)] as [
+      OutreachCampaign,
+      ...OutreachCampaign[],
+    ];
+  }
+
+  const noCampaign = (requestId: string) =>
+    errorBody(requestId, "NOT_FOUND", "No campaign is current.");
+
+  /**
+   * The CRM, or the 503 body when Odoo is unset or unreachable: not a bug in
+   * this API, and the admin app renders a different screen for it than for a
+   * 500. Odoo's own message stays in the log.
+   */
+  async function readOutreach(requestId: string) {
     try {
-      return c.json(await crmAnalytics.snapshot(), 200);
+      return { ok: true as const, ...(await outreach.snapshot()) };
     } catch (error) {
-      // Odoo being unset or unreachable is not a bug in this API, and the
-      // admin page renders a different screen for it than for a 500.
-      if (
-        error instanceof OdooNotConfiguredError ||
-        error instanceof OdooError
-      ) {
-        logger.error(
-          `[${c.get("requestId")}] odoo analytics read failed`,
-          error,
-        );
-        return c.json(
-          errorBody(
-            c.get("requestId"),
-            "UPSTREAM_UNAVAILABLE",
-            error instanceof OdooNotConfiguredError
-              ? "The Odoo integration is not configured."
-              : "Could not read the CRM from Odoo.",
-          ),
-          503,
-        );
-      }
-      throw error;
+      const unconfigured = error instanceof OdooNotConfiguredError;
+      if (!unconfigured && !(error instanceof OdooError)) throw error;
+      logger.error(`[${requestId}] odoo outreach read failed`, error);
+      return {
+        ok: false as const,
+        body: errorBody(
+          requestId,
+          "UPSTREAM_UNAVAILABLE",
+          unconfigured
+            ? "The Odoo integration is not configured."
+            : "Could not read the CRM from Odoo.",
+        ),
+      };
     }
+  }
+
+  app.openapi(adminOutreachReportRoute, async (c) => {
+    const requestId = c.get("requestId");
+    const db = adminDb();
+    const campaigns = await outreachCampaigns(db);
+    if (!campaigns) return c.json(noCampaign(requestId), 404);
+    const crm = await readOutreach(requestId);
+    if (!crm.ok) return c.json(crm.body, 503);
+    const roster = await createOutreachPeopleRepository(db).roster(
+      campaigns[0].id,
+    );
+    const report = buildOutreachReport(
+      crm.snapshot,
+      roster,
+      campaigns[0],
+      new Date(),
+    );
+    return c.json({ ...report, stale: crm.stale }, 200);
+  });
+
+  async function memberOutreach(requestId: string, userId: string) {
+    const db = adminDb();
+    const campaigns = await outreachCampaigns(db);
+    if (!campaigns)
+      return { status: 404, body: noCampaign(requestId) } as const;
+    const person = await createOutreachPeopleRepository(db).person(
+      campaigns[0].id,
+      userId,
+    );
+    if (!person) {
+      return {
+        status: 404,
+        body: errorBody(requestId, "NOT_FOUND", "No member with that id."),
+      } as const;
+    }
+    const crm = await readOutreach(requestId);
+    if (!crm.ok) return { status: 503, body: crm.body } as const;
+    return {
+      status: 200,
+      body: {
+        ...buildMemberOutreach(crm.snapshot, person, campaigns, new Date()),
+        stale: crm.stale,
+      },
+    } as const;
+  }
+
+  app.openapi(adminMemberOutreachRoute, async (c) => {
+    const { userId } = c.req.valid("param");
+    const result = await memberOutreach(c.get("requestId"), userId);
+    if (result.status === 200) return c.json(result.body, 200);
+    return c.json(result.body, result.status);
+  });
+
+  app.openapi(adminOwnOutreachRoute, async (c) => {
+    const result = await memberOutreach(
+      c.get("requestId"),
+      c.get("authUser").id,
+    );
+    if (result.status === 200) return c.json(result.body, 200);
+    return c.json(result.body, result.status);
   });
 
   app.openapi(adminOverviewRoute, async (c) => {

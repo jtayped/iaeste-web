@@ -92,7 +92,7 @@ the record a dynamic leaf names.
 
 `navGroups` has three groups. **principal** holds the `dashboard` (`/`,
 `exact`), which is also the breadcrumb/title root, and `analítiques`
-(`/analytics`, the Odoo CRM snapshot); both are gated on reading the
+(`/analytics`, who contacts which companies); both are gated on reading the
 dashboard. **inscripcions** holds
 `sol·licituds` (carries the pending badge) and `invitacions`; the shell hides
 this whole group when no campaign is open for registration. **organització**
@@ -250,11 +250,24 @@ toasts a failure like any other mutation.
   the same way: one function building the list's API parameters, shared by the
   list hook and an export hook, whose result goes to `<DataTable csvExport>`.
 
-**The two analytics tables are outside this contract.** `owners-table` and
-`cold-leads-table` render a fixed five-minute Odoo snapshot with no query of
-their own: there is no route to sort, so "server-side sort" there would mean
-sorting an in-memory array inside the API. Leave them as they are; if they ever
-need ordering, the snapshot has to become a queryable list first.
+**The analytics tables are outside this contract.** Everything under
+`/analytics`, and the contacts block on a member's fitxa and profile, renders a
+fixed five-minute Odoo snapshot with no query of its own: there is no route to
+sort, so "server-side sort" there would mean sorting an in-memory array inside
+the API. Leave them as they are; if they ever need ordering or search, the
+snapshot has to become a queryable list first.
+
+## Analytics
+
+Four pages share one read, `GET /v1/admin/analytics/outreach`, and one frame,
+`<AnalyticsPage>`: `/analytics` (resum), `/analytics/members`,
+`/analytics/contacted` and `/analytics/waiting`. The frame owns the tabs and
+the screens for Odoo being down or no campaign being current. A new page is an
+entry in `ANALYTICS_PAGES` plus a route that passes its key.
+
+What counts as a contact is decided in one place,
+`apps/api/src/lib/outreach.ts`. `<CountingRule>` is that rule in words for the
+committee, so change both together.
 
 ## PWA
 

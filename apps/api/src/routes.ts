@@ -19,7 +19,8 @@ import {
   adminCampaignSchema,
   adminCreateCampaignBodySchema,
   adminOverviewSchema,
-  crmAnalyticsSchema,
+  memberOutreachSchema,
+  outreachReportSchema,
   adminOwnProfileSchema,
   pushPublicKeySchema,
   pushSubscribeBodySchema,
@@ -1557,28 +1558,68 @@ export const invitationAcceptRoute = createRoute({
   },
 });
 
-export const adminCrmAnalyticsRoute = createRoute({
+const outreachUnavailableResponses = {
+  404: {
+    description: "No current campaign, or no such member.",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+  503: {
+    description:
+      "Odoo is unconfigured or unreachable and no cached copy exists.",
+    content: { "application/json": { schema: apiErrorSchema } },
+  },
+  ...adminAuthResponses,
+};
+
+export const adminOutreachReportRoute = createRoute({
   method: "get",
-  path: "/v1/admin/analytics/crm",
-  operationId: "adminCrmAnalytics",
+  path: "/v1/admin/analytics/outreach",
+  operationId: "adminOutreachReport",
   tags: ["Admin"],
   description:
-    "A read-only snapshot of the Odoo CRM pipeline: how dormant it is, who " +
-    "owes follow-ups, which companies have gone cold, and what the outreach " +
-    "converted at. Served from a short in-process cache — `fetchedAt` says " +
-    "how old it is and `stale` says whether Odoo could not be re-read. " +
-    "Requires the `analytics.read` capability.",
+    "Who has contacted which companies this campaign, read from Odoo's stage " +
+    "history. A company counts once per campaign, for whoever moves it " +
+    "out of `Prospectes`. Requires the `analytics.read` capability.",
   responses: {
     200: {
-      description: "The CRM snapshot.",
-      content: { "application/json": { schema: crmAnalyticsSchema } },
+      description: "The current campaign's outreach.",
+      content: { "application/json": { schema: outreachReportSchema } },
     },
-    503: {
-      description:
-        "Odoo is unconfigured or unreachable and no cached snapshot exists.",
-      content: { "application/json": { schema: apiErrorSchema } },
+    ...outreachUnavailableResponses,
+  },
+});
+
+export const adminMemberOutreachRoute = createRoute({
+  method: "get",
+  path: "/v1/admin/members/{userId}/outreach",
+  operationId: "adminMemberOutreach",
+  tags: ["Admin"],
+  description:
+    "One member's company contacts. Requires the `analytics.read` capability.",
+  request: { params: userIdParamSchema },
+  responses: {
+    200: {
+      description: "The member's outreach.",
+      content: { "application/json": { schema: memberOutreachSchema } },
     },
-    ...adminAuthResponses,
+    ...outreachUnavailableResponses,
+  },
+});
+
+export const adminOwnOutreachRoute = createRoute({
+  method: "get",
+  path: "/v1/admin/profile/outreach",
+  operationId: "adminOwnOutreach",
+  tags: ["Admin"],
+  description:
+    "The signed-in member's own company contacts. The user id comes from the " +
+    "session. Requires `admin.access`.",
+  responses: {
+    200: {
+      description: "The signed-in member's outreach.",
+      content: { "application/json": { schema: memberOutreachSchema } },
+    },
+    ...outreachUnavailableResponses,
   },
 });
 

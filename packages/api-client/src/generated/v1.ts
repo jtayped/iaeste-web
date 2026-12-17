@@ -235,15 +235,49 @@ export interface paths {
         patch: operations["adminUpdateOwnProfile"];
         trace?: never;
     };
-    "/v1/admin/analytics/crm": {
+    "/v1/admin/analytics/outreach": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description A read-only snapshot of the Odoo CRM pipeline: how dormant it is, who owes follow-ups, which companies have gone cold, and what the outreach converted at. Served from a short in-process cache — `fetchedAt` says how old it is and `stale` says whether Odoo could not be re-read. Requires the `analytics.read` capability. */
-        get: operations["adminCrmAnalytics"];
+        /** @description Who has contacted which companies this campaign, read from Odoo's stage history. A company counts once per campaign, for whoever moves it out of `Prospectes`. Requires the `analytics.read` capability. */
+        get: operations["adminOutreachReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/members/{userId}/outreach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One member's company contacts. Requires the `analytics.read` capability. */
+        get: operations["adminMemberOutreach"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/profile/outreach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed-in member's own company contacts. The user id comes from the session. Requires `admin.access`. */
+        get: operations["adminOwnOutreach"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1012,72 +1046,85 @@ export interface components {
             /** @example 2 */
             year: number;
         };
-        CrmAnalytics: {
+        OutreachReport: {
             fetchedAt: string;
             stale: boolean;
-            truncated: boolean;
-            activity: {
-                lastActivityAt: string | null;
-                daysSinceLastActivity: number | null;
-                touchedLast7Days: number;
-                touchedLast30Days: number;
+            target: number;
+            campaign: {
+                id: string;
+                label: string;
             };
-            totals: {
-                allLeads: number;
-                activeLeads: number;
-                archivedLeads: number;
-                wonLeads: number;
-                droppedLeads: number;
-                openLeads: number;
-                unassignedLeads: number;
-                staleLeads: number;
-            };
-            stages: components["schemas"]["CrmStageBucket"][];
-            funnel: components["schemas"]["CrmFunnelStep"][];
-            unclassifiedStages: components["schemas"]["CrmStageBucket"][];
-            staleBuckets: {
-                upTo6: number;
-                from7To29: number;
-                from30To89: number;
-                from90: number;
-            };
-            owners: components["schemas"]["CrmOwnerRow"][];
-            coldLeads: components["schemas"]["CrmColdLead"][];
-            won: {
+            months: {
+                key: string;
+                contacts: number;
+                target: number;
+            }[];
+            outcomes: {
+                stageId: number;
+                name: string;
                 count: number;
-                medianDaysToClose: number | null;
-                sampleSize: number;
+            }[];
+            members: components["schemas"]["OutreachMember"][];
+            contacts: components["schemas"]["OutreachReportContact"][];
+            waiting: {
+                companies: components["schemas"]["OutreachWaitingCompany"][];
+                unreachable: number;
             };
         };
-        CrmStageBucket: {
-            stageId: number;
+        OutreachMember: {
+            userId: string;
             name: string;
-            active: number;
-            archived: number;
+            surnames: string;
+            account: components["schemas"]["OutreachAccount"];
+            months: components["schemas"]["OutreachMonth"][];
             total: number;
+            withLog: number;
         };
-        CrmFunnelStep: {
-            stageId: number;
+        /**
+         * @description `ok`: can use the CRM. `portal`: has an Odoo account that cannot open the CRM. `none`: no Odoo account under any of their addresses.
+         * @enum {string}
+         */
+        OutreachAccount: "ok" | "portal" | "none";
+        OutreachMonth: {
+            key: string;
+            contacts: number;
+            due: boolean;
+        };
+        OutreachReportContact: {
+            leadId: number;
+            company: string;
+            at: string;
+            stageName: string | null;
+            hasLog: boolean;
+            member: {
+                userId: string;
+                name: string;
+            } | null;
+            shared: boolean;
+        };
+        OutreachWaitingCompany: {
+            leadId: number;
             name: string;
-            reached: number;
-            stepRate: number | null;
-        };
-        CrmOwnerRow: {
-            ownerId: number | null;
             ownerName: string | null;
-            openLeads: number;
-            staleLeads: number;
-            oldestTouchDays: number | null;
-            medianTouchDays: number | null;
-            byStage: number[];
+            hasPhone: boolean;
+            hasEmail: boolean;
         };
-        CrmColdLead: {
-            id: number;
-            name: string;
-            company: string | null;
-            stageName: string;
-            ownerName: string | null;
-            daysSinceTouch: number;
+        MemberOutreach: {
+            fetchedAt: string;
+            stale: boolean;
+            target: number;
+            account: components["schemas"]["OutreachAccount"];
+            months: components["schemas"]["OutreachMonth"][];
+            total: number;
+            withLog: number;
+            contacts: components["schemas"]["OutreachContact"][];
+        };
+        OutreachContact: {
+            leadId: number;
+            company: string;
+            at: string;
+            stageName: string | null;
+            hasLog: boolean;
         };
         AdminOverview: {
             currentCampaign: components["schemas"]["AdminCampaignRef"];
@@ -2242,7 +2289,7 @@ export interface operations {
             };
         };
     };
-    adminCrmAnalytics: {
+    adminOutreachReport: {
         parameters: {
             query?: never;
             header?: never;
@@ -2251,13 +2298,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The CRM snapshot. */
+            /** @description The current campaign's outreach. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CrmAnalytics"];
+                    "application/json": components["schemas"]["OutreachReport"];
                 };
             };
             /** @description No session cookie, or the session is expired or revoked. */
@@ -2278,7 +2325,130 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Odoo is unconfigured or unreachable and no cached snapshot exists. */
+            /** @description No current campaign, or no such member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Odoo is unconfigured or unreachable and no cached copy exists. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    adminMemberOutreach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The member's outreach. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberOutreach"];
+                };
+            };
+            /** @description No session cookie, or the session is expired or revoked. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The session's role lacks the required capability, or the user has not completed onboarding. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No current campaign, or no such member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Odoo is unconfigured or unreachable and no cached copy exists. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    adminOwnOutreach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signed-in member's outreach. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberOutreach"];
+                };
+            };
+            /** @description No session cookie, or the session is expired or revoked. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The session's role lacks the required capability, or the user has not completed onboarding. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No current campaign, or no such member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Odoo is unconfigured or unreachable and no cached copy exists. */
             503: {
                 headers: {
                     [name: string]: unknown;

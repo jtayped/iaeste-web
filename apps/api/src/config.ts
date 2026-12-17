@@ -203,14 +203,14 @@ export interface OdooConfig {
 }
 
 /**
- * Credentials for the read-only Odoo CRM pull behind `/v1/admin/analytics`.
+ * Credentials for the read-only Odoo pull behind the outreach figures.
  * Returns `null` when unconfigured so the API still boots without it — the
  * analytics endpoint then reports the integration as unavailable instead of
  * the process refusing to start. Configuring only some of the three is a
  * mistake, not a "disabled" state, so that throws.
  *
- * The key inherits the permissions of the Odoo user who issued it; use a
- * dedicated read-only bot account, not a person's login.
+ * The key inherits the permissions of the Odoo user who issued it, and reading
+ * the stage history takes an administrator's.
  */
 export function getOdooConfig(
   baseUrl = process.env.ODOO_BASE_URL,

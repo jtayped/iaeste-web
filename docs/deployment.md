@@ -153,12 +153,13 @@ OpenAPI document. Set the real values on the Coolify resource:
 - `INSCRIPCIONS_PUBLIC_ORIGIN`
 - `ADMIN_PUBLIC_ORIGIN`
 
-Optional, for the Odoo CRM analytics behind `/v1/admin/analytics/crm`:
+Optional, for the company outreach figures read from Odoo (`/v1/admin/analytics/outreach` and the contacts block on member pages):
 
 - `ODOO_BASE_URL` — e.g. `https://iaestelleida.odoo.com`, https only
 - `ODOO_DATABASE` — the Odoo Online subdomain, e.g. `iaestelleida`
-- `ODOO_API_KEY` — from a **dedicated read-only bot user**, not a person's
-  login; a key inherits the permissions of whoever issued it
+- `ODOO_API_KEY` — from an Odoo **administrator**, because the stage history
+  (`mail.tracking.value`) is closed to everyone else. The key can therefore
+  also write and delete; the API only ever reads
 
 Leave all three unset and the API still boots: the analytics endpoint reports
 `UPSTREAM_UNAVAILABLE` (503) and the admin page renders a "not configured"

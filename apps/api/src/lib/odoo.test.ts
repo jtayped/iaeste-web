@@ -78,24 +78,6 @@ describe("createOdooClient", () => {
     assert.deepEqual(rows, [{ id: 1, name: "samca" }]);
   });
 
-  it("groups through formatted_read_group and defaults to a count aggregate", async () => {
-    const { calls, client } = clientWith(() =>
-      json([{ __count: 172, stage_id: [44, "Prospectes"] }]),
-    );
-
-    await client.readGroup("crm.lead", { groupby: ["stage_id"] });
-
-    assert.equal(
-      calls[0]!.url,
-      "https://example.odoo.com/json/2/crm.lead/formatted_read_group",
-    );
-    assert.deepEqual(JSON.parse(calls[0]!.init.body as string), {
-      domain: [],
-      groupby: ["stage_id"],
-      aggregates: ["__count"],
-    });
-  });
-
   it("passes active_test through so archived records are included", async () => {
     const { calls, client } = clientWith(() => json(1149));
 

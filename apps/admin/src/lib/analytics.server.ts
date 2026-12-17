@@ -1,47 +1,66 @@
 import { cache } from "react";
 
+import type { components } from "@repo/api-client";
+
+import type {
+  MemberOutreach,
+  OutreachReport,
+  OutreachResult,
+} from "./analytics";
 import { getServerApiClient } from "./api.server";
-import type { CrmAnalyticsResult } from "./analytics";
+
+type ApiClient = Awaited<ReturnType<typeof getServerApiClient>>;
+
+async function read<T>(
+  request: (client: ApiClient) => Promise<{
+    data?: T;
+    error?: components["schemas"]["ApiError"];
+    response: Response;
+  }>,
+): Promise<OutreachResult<T>> {
+  let result;
+  try {
+    result = await request(await getServerApiClient());
+  } catch (error) {
+    return {
+      status: "error",
+      message: error instanceof Error ? error.message : "error desconegut",
+    };
+  }
+
+  const { status } = result.response;
+  if (status === 401 || status === 403) return { status: "forbidden" };
+  if (status === 404) return { status: "notFound" };
+  if (result.error?.error.code === "UPSTREAM_UNAVAILABLE") {
+    return { status: "unavailable", message: result.error.error.message };
+  }
+  if (result.error || !result.data) {
+    return { status: "error", message: `l'api ha respost ${status}` };
+  }
+  return { status: "ok", data: result.data };
+}
 
 /**
- * Fetches `GET /v1/admin/analytics/crm` for a server component through the
- * generated client (which forwards the session cookie — see `./api.server`).
- * Shaped after `fetchOverview`, with one extra branch: a 503 carrying
- * `UPSTREAM_UNAVAILABLE` is Odoo being unconfigured or unreachable, which is
- * somebody else's outage and gets its own screen rather than our generic
- * "no s'ha pogut carregar".
- *
- * `cache()`d so a future layout or sibling component reading the same snapshot
- * costs one request per render pass. The API already serves it from a ~5 min
- * in-process cache, so this never hammers Odoo either way.
+ * Server-side reads of the outreach figures. The API keeps its own five-minute
+ * copy of Odoo, so none of these reaches Odoo on every render.
  */
-export const fetchCrmAnalytics = cache(
-  async (): Promise<CrmAnalyticsResult> => {
-    const client = await getServerApiClient();
+export const fetchOutreachReport = cache(() =>
+  read<OutreachReport>((client) =>
+    client.GET("/v1/admin/analytics/outreach", { cache: "no-store" }),
+  ),
+);
 
-    let result;
-    try {
-      result = await client.GET("/v1/admin/analytics/crm", {
-        cache: "no-store",
-      });
-    } catch (error) {
-      return {
-        status: "error",
-        message: error instanceof Error ? error.message : "error desconegut",
-      };
-    }
+export const fetchMemberOutreach = cache((userId: string) =>
+  read<MemberOutreach>((client) =>
+    client.GET("/v1/admin/members/{userId}/outreach", {
+      params: { path: { userId } },
+      cache: "no-store",
+    }),
+  ),
+);
 
-    const status = result.response.status;
-    if (status === 401 || status === 403) return { status: "forbidden" };
-
-    if (result.error?.error.code === "UPSTREAM_UNAVAILABLE") {
-      return { status: "unavailable", message: result.error.error.message };
-    }
-
-    if (result.error || !result.data) {
-      return { status: "error", message: `l'api ha respost ${status}` };
-    }
-
-    return { status: "ok", analytics: result.data };
-  },
+export const fetchOwnOutreach = cache(() =>
+  read<MemberOutreach>((client) =>
+    client.GET("/v1/admin/profile/outreach", { cache: "no-store" }),
+  ),
 );
